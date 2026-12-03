@@ -1267,10 +1267,10 @@
     "@nodelib/fs.scandir" "2.1.5"
     fastq "^1.6.0"
 
-"@notionhq/client@^5.27.1":
-  version "5.27.1"
-  resolved "https://registry.npmjs.org/@notionhq/client/-/client-5.27.1.tgz#0d6b3e04f68f7574f011adfe0b548ef3edaf70fe"
-  integrity sha512-WedYyPNMpQbE4Dz5h7zHTsh03veUGqBzxWyztbIh0tNbgHU+XbDi/jc1KgL3j1p8y06nHLEmGYygntwICxJUNw==
+"@notionhq/client@^5.34.0":
+  version "5.34.0"
+  resolved "https://registry.yarnpkg.com/@notionhq/client/-/client-5.34.0.tgz#bf98a1245a4ca350fe33a2773ad8a459c2d6eb9a"
+  integrity sha512-kNDZ6QAW13Lh0i44O5HKA4IqJR78zt/aQy/hf+8qlkPyeiHqVdEiLyxLbeyycCONZYH7swNxqDx8h7xwtToNaQ==
 
 "@oxfmt/binding-android-arm-eabi@0.74.0":
   version "0.74.0"
