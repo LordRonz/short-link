@@ -2650,10 +2650,10 @@ ini@6.0.0:
   resolved "https://registry.npmjs.org/ini/-/ini-6.0.0.tgz#efc7642b276f6a37d22fdf56ef50889d7146bf30"
   integrity sha512-IBTdIkzZNOpqm7q3dRqJvMaldXjDHWkEDfrwGEQTs5eaQMWV+djAhR+wahyNNMAa+qpbDUhBMVt4ZKNwpPm7xQ==
 
-iron-session@^9.0.1:
-  version "9.0.1"
-  resolved "https://registry.npmjs.org/iron-session/-/iron-session-9.0.1.tgz#0607c9d966f58b2437dcdb06355395c9511fab37"
-  integrity sha512-ELSZdcLvA0AMhxUCY+rwKCh42UV88SqEb1ia/bHLF9G+6kScikO6mShtlIq+OtF2UlkZP0dmI2dMdG9vh4rebA==
+iron-session@^9.1.1:
+  version "9.1.1"
+  resolved "https://registry.yarnpkg.com/iron-session/-/iron-session-9.1.1.tgz#04303e49e0b76c7297d71ad7ebdd38d96f6b3a49"
+  integrity sha512-3lp4fCD9hJlcN65n0C4hYFF3ZPcRnQlOI4foKachDiu6fnYhNG8qWUF7UXMKV6X8N8bCprBh+FnX/0ZoSOdgMg==
   dependencies:
     cookie "^2.0.1"
     iron-webcrypto "^2.0.0"
