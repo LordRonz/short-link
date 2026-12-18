@@ -20,19 +20,52 @@ const whitelist = [
 
 const isProd = process.env.NODE_ENV === 'production';
 
-const slugMap = new Map<string, string>();
+const memoryTtlMs = 60_000;
+const memoryMaxEntries = 500;
+const sharedTtlSeconds = 300;
+
+const slugMap = new Map<string, { url: Url; expiresAt: number }>();
 const pendingUrls = new Map<string, Promise<Url | undefined>>();
 
+const getCachedUrl = (path: string) => {
+  const entry = slugMap.get(path);
+  if (!entry) return;
+
+  slugMap.delete(path);
+  if (Date.now() >= entry.expiresAt) return;
+
+  // Keep recently used entries without extending their expiration.
+  slugMap.set(path, entry);
+  return entry.url;
+};
+
+const rememberUrl = (path: string, url: Url) => {
+  if (slugMap.size >= memoryMaxEntries) {
+    const oldest = slugMap.keys().next();
+    if (!oldest.done) slugMap.delete(oldest.value);
+  }
+  slugMap.set(path, { url, expiresAt: Date.now() + memoryTtlMs });
+};
+
+const readSharedCache = async (path: string) => {
+  try {
+    return await kv.get<Url>(path);
+  } catch {
+    console.error('Redirect cache read failed');
+    return null;
+  }
+};
+
 const resolveUrl = async (path: string, event: NextFetchEvent) => {
-  const cachedUrl = await kv.get<Url>(path);
+  const cachedUrl = await readSharedCache(path);
   const url = cachedUrl ?? (await getUrlBySlug(path));
 
   if (url?.link) {
-    slugMap.set(path, JSON.stringify(url));
+    rememberUrl(path, url);
     if (isProd && !cachedUrl) {
       event.waitUntil(
         (async () => {
-          await kv.set(path, url, { ex: 60 * 60 * 24 });
+          await kv.set(path, url, { ex: sharedTtlSeconds });
         })().catch(() => {
           console.error('Redirect cache write failed');
         }),
@@ -52,11 +85,7 @@ const proxy: NextMiddleware = async (
   if (whitelist.includes(path) || process.env.CI || path.length > 128) {
     return;
   }
-  const cachedRawUrl = slugMap.get(path);
-  const cachedUrl = cachedRawUrl
-    ? (JSON.parse(cachedRawUrl) as Url)
-    : undefined;
-  let url = cachedUrl;
+  let url = getCachedUrl(path);
   if (!url) {
     let pending = pendingUrls.get(path);
     if (!pending) {
@@ -85,7 +114,14 @@ const proxy: NextMiddleware = async (
       );
     }
 
-    return NextResponse.redirect(url.link + req.nextUrl.search);
+    const { search } = req.nextUrl;
+    if (!search) return NextResponse.redirect(url.link);
+
+    const destination = new URL(url.link);
+    destination.search = destination.search
+      ? destination.search + '&' + search.slice(1)
+      : search;
+    return NextResponse.redirect(destination);
   }
 
   return NextResponse.redirect(baseUrl.origin + '/new?slug=' + path);

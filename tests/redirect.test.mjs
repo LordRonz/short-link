@@ -141,9 +141,7 @@ test(
         location: 'https://example.com/shared?utm_source=test',
       }),
     );
-    assert.deepEqual(f.calls.set, [
-      ['shared', urlFor('shared'), { ex: 86400 }],
-    ]);
+    assert.deepEqual(f.calls.set, [['shared', urlFor('shared'), { ex: 300 }]]);
     assert.deepEqual(
       f.calls.increment,
       Array(10).fill([urlFor('shared'), 'shared']),
@@ -267,32 +265,90 @@ test(
   },
 );
 
-for (const dependency of ['get', 'lookup']) {
-  test(
-    `rejected ${dependency} clears the pending lookup for a later retry`,
-    options,
-    async (t) => {
-      const f = await fixture(t);
-      const failure = new Error('Synthetic lookup failure');
-      f.behavior[dependency] = async () => {
-        throw failure;
-      };
-      await assert.rejects(f.request('/retry'), (error) => error === failure);
-      assert.equal(f.calls.set.length, 0);
-      assert.equal(f.calls.increment.length, 0);
-      f.behavior[dependency] =
-        dependency === 'get' ? async () => null : async (slug) => urlFor(slug);
-      assert.deepEqual(await f.request('/retry'), {
-        location: 'https://example.com/retry',
-      });
-      assert.equal(f.calls.get.length, 2);
-      assert.equal(f.calls.lookup.length, dependency === 'get' ? 1 : 2);
-      assert.equal(f.calls.set.length, 1);
-      assert.equal(f.calls.increment.length, 1);
-      await f.settle();
-    },
-  );
-}
+test('failed KV reads fall back to Notion', options, async (t) => {
+  const f = await fixture(t);
+  f.behavior.get = async () => {
+    throw new Error('Synthetic cache read failure');
+  };
+  assert.deepEqual(await f.request('/fallback'), {
+    location: 'https://example.com/fallback',
+  });
+  await f.settle();
+  assert.deepEqual(f.calls.lookup, ['fallback']);
+  assert.deepEqual(f.calls.errors, ['Redirect cache read failed']);
+});
+
+test('rejected Notion reads allow a later retry', options, async (t) => {
+  const f = await fixture(t);
+  const failure = new Error('Synthetic lookup failure');
+  f.behavior.lookup = async () => {
+    throw failure;
+  };
+  await assert.rejects(f.request('/retry'), (error) => error === failure);
+  assert.equal(f.calls.set.length, 0);
+  assert.equal(f.calls.increment.length, 0);
+  f.behavior.lookup = async (slug) => urlFor(slug);
+  assert.deepEqual(await f.request('/retry'), {
+    location: 'https://example.com/retry',
+  });
+  assert.equal(f.calls.get.length, 2);
+  assert.equal(f.calls.lookup.length, 2);
+  assert.equal(f.calls.set.length, 1);
+  assert.equal(f.calls.increment.length, 1);
+  await f.settle();
+});
+
+test('memory hits do not extend expiration', options, async (t) => {
+  const f = await fixture(t, 'development');
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  await f.request('/mutable');
+  f.behavior.lookup = async (slug) => ({
+    ...urlFor(slug),
+    link: 'https://example.com/edited',
+  });
+
+  now = 59_999;
+  assert.deepEqual(await f.request('/mutable'), {
+    location: 'https://example.com/mutable',
+  });
+  now = 60_000;
+  assert.deepEqual(await f.request('/mutable'), {
+    location: 'https://example.com/edited',
+  });
+  assert.deepEqual(f.calls.lookup, ['mutable', 'mutable']);
+});
+
+test('memory cache evicts the least recently used slug', options, async (t) => {
+  const f = await fixture(t, 'development');
+  for (let i = 0; i < 500; i++) await f.request('/entry-' + i);
+  await f.request('/entry-0');
+  await f.request('/entry-500');
+  await f.request('/entry-0');
+  await f.request('/entry-1');
+  assert.equal(f.calls.lookup.filter((slug) => slug === 'entry-0').length, 1);
+  assert.equal(f.calls.lookup.filter((slug) => slug === 'entry-1').length, 2);
+});
+
+test(
+  'forwarded parameters preserve destination queries and fragments',
+  options,
+  async (t) => {
+    const f = await fixture(t, 'development');
+    f.behavior.lookup = async (slug) => ({
+      ...urlFor(slug),
+      link: 'https://example.com/path?x=old&label=a%20b#section',
+    });
+
+    assert.deepEqual(await f.request('/forward?x=new&x=again&encoded=%26'), {
+      location:
+        'https://example.com/path?x=old&label=a%20b&x=new&x=again&encoded=%26#section',
+    });
+    assert.deepEqual(await f.request('/forward'), {
+      location: 'https://example.com/path?x=old&label=a%20b#section',
+    });
+  },
+);
 
 test(
   'missing destinations redirect to creation and are retried later',
@@ -328,7 +384,7 @@ test(
     });
     assert.deepEqual(f.calls.increment, []);
     assert.deepEqual(f.calls.set, [
-      ['existing', urlFor('existing'), { ex: 86400 }],
+      ['existing', urlFor('existing'), { ex: 300 }],
     ]);
     assert.deepEqual(await f.request('/existing'), {
       location: 'https://example.com/existing',
