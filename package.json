@@ -54,7 +54,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "^19.3.0",
-    "auth": "^1.7.30",
+    "auth": "^1.7.31",
     "drizzle-kit": "^0.31.11",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
