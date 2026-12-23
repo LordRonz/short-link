@@ -11,8 +11,21 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 
 ## Getting Started
 
-Use Node.js 24 LTS (`nvm use`) and Yarn Classic 1.22.22. Install dependencies
+Use Node.js 24 LTS (`nvm use`), Yarn Classic 1.22.22, and Go 1.24 or newer. Install dependencies
 with `yarn install --frozen-lockfile`, and configure the values in `.env.example`.
+
+Short links run through [Next.js Go Proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy-go)
+in `src/proxy.go`. Keep Turbopack and `experimental.goRoutes` enabled. Go resolves
+the proxy SDK from the installed Next.js package. The API routes remain in TypeScript.
+
+The proxy caches destinations in memory for 60 seconds and in shared KV
+for 300 seconds. Cache misses fall back to Notion. It reads `KV_REST_API_URL`, `KV_REST_API_TOKEN`,
+`NEXT_PUBLIC_NOTION_LINK_DATABASE_ID` and `NOTION_INTEGRATION_SECRET` at runtime.
+On Vercel the proxy flushes the redirect before updating Notion and waits for
+writes to finish before returning. Self-hosted production runs these writes
+in the background, so stopping the worker can interrupt pending updates.
+Development skips writes, and `CI=true` bypasses redirects for browser tests.
+Run `go test -race ./src/...` to check the proxy against local HTTP fixtures.
 
 The dependencies target their latest stable releases, including TypeScript 7.
 Oxlint and Oxfmt handle linting and formatting. Node types follow the Node 24

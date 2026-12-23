@@ -26,6 +26,10 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'yarn'
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: 'go.mod'
+          cache: false
       - run: yarn install --frozen-lockfile
       - run: yarn tsc
       - run: yarn test
