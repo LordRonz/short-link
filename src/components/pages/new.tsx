@@ -12,6 +12,8 @@ import { authClient } from '@/lib/auth-client';
 import shouko from '~/images/nishimiya_shouko.jpg';
 
 const toastStyle = { background: '#333', color: '#eee' };
+const inputClassName =
+  'mt-1.5 block w-full rounded-lg border border-primary-300 bg-gray-900 px-3 py-2.5 text-base placeholder:text-gray-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-100';
 
 export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
   const [slug, setSlug] = useState<string>(paramSlug);
@@ -72,7 +74,7 @@ export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
   return (
     <>
       <section className='bg-black text-primary-50'>
-        <div className='layout flex flex-col justify-center items-center min-h-screen text-center gap-y-12'>
+        <div className='layout flex min-h-dvh flex-col items-center justify-center gap-8 py-6'>
           <div>
             <h1 className='text-4xl text-primary-300 mb-4'>New Link</h1>
             <Image
@@ -80,32 +82,45 @@ export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
               alt='Shouko Nishimiya'
               width={100}
               height={100}
+              loading='eager'
+              className='mx-auto rounded-xl'
             />
           </div>
-          <form onSubmit={handleSubmit}>
-            <label htmlFor='slug'>Slug</label>
-            <input
-              type='text'
-              id='slug'
-              name='slug'
-              className='block p-2 border-2 rounded-lg border-primary-300 bg-gray-900 mb-4'
-              onChange={handleSlugChange}
-              defaultValue={slug}
-            />
-            <label htmlFor='link'>Link</label>
-            <input
-              type='text'
-              id='link'
-              name='link'
-              className='block p-2 border-2 rounded-lg border-primary-300 bg-gray-900 mb-4'
-              onChange={handleLinkChange}
-            />
-            <div className='mt-2'>
-              <Button type='submit'>Shorten!</Button>
-            </div>
+          <form className='w-full max-w-sm space-y-5' onSubmit={handleSubmit}>
+            <label className='block' htmlFor='slug'>
+              Slug
+              <input
+                type='text'
+                id='slug'
+                name='slug'
+                placeholder='my-link'
+                autoCapitalize='none'
+                spellCheck={false}
+                className={inputClassName}
+                onChange={handleSlugChange}
+                defaultValue={slug}
+              />
+            </label>
+            <label className='block' htmlFor='link'>
+              Link
+              <input
+                type='text'
+                inputMode='url'
+                id='link'
+                name='link'
+                placeholder='https://example.com'
+                autoCapitalize='none'
+                spellCheck={false}
+                className={inputClassName}
+                onChange={handleLinkChange}
+              />
+            </label>
+            <Button type='submit' className='w-full justify-center'>
+              Shorten!
+            </Button>
           </form>
 
-          <div className='flex items-center gap-6 text-primary-200'>
+          <div className='flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-primary-200'>
             <ArrowLink href='/' openNewTab={false} direction='left'>
               Back To Home
             </ArrowLink>
