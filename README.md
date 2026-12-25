@@ -36,14 +36,35 @@ Notion uses the 2026-03-11 API. Keep the existing database IDs; the app discover
 the single data source inside each database. Databases with multiple data
 sources need an explicit selection before they can be used.
 
-Better Auth's CLI is now `yarn auth` (the `auth` package), replacing the deprecated
-`@better-auth/cli`. Use `yarn auth generate --config src/lib/auth.ts` to review
-schema changes, then apply them through Drizzle as appropriate for your database.
+## Admin sign-in
+
+Only approved GitHub accounts can open `/new` or post to `/api/new`. Public
+redirects and link details work without sign-in. Better Auth uses encrypted
+HTTP-only cookies and requires no auth database.
+
+1. Set `BETTER_AUTH_URL` to the site's origin, e.g. `http://localhost:3000`
+   locally and the canonical HTTPS origin in production.
+2. [Register a GitHub OAuth app](https://github.com/settings/applications/new)
+   for each environment. Use the origin as the homepage and append
+   `/api/auth/callback/github` for the authorization callback URL.
+   Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` on the server.
+3. Generate a separate `BETTER_AUTH_SECRET` per environment with
+   `openssl rand -base64 32`. Keep it stable across server instances.
+4. Run `gh api user --jq .id` as the intended admin. Set `ADMIN_GITHUB_IDS`
+   to the numeric ID or a comma-separated list of IDs. An empty list disables
+   login. Restart or redeploy after changing the environment.
+
+Sessions expire after one hour. Sign-out clears the browser's cookies.
+To remove access, remove the ID and redeploy. Every protected request checks
+the current list. To invalidate all sessions, rotate `BETTER_AUTH_SECRET`
+across all instances. Individual sessions cannot be revoked centrally.
+
+## Tests
 
 Validate changes with `yarn lint:strict`, `yarn tsc`, `yarn test`, and `yarn build`.
 Install the browser once with `yarn playwright install --no-shell chromium`, then run
 `yarn test:e2e`. Playwright builds and starts the app automatically, using
-test-only Notion responses and credentials so the suite needs no live services.
+test-only GitHub and Notion responses and credentials so the suite needs no live services.
 Use `yarn test:e2e:ui` for interactive testing and `yarn test:e2e:report` to view
 the HTML report. Failed tests retain traces and screenshots.
 

@@ -43,12 +43,10 @@ for (const width of [1280, 390]) {
       'rgb(235, 39, 84)',
     );
 
-    await page.locator('input[type="text"]').fill('example');
-    await expect(page.locator('input[type="text"]')).toHaveValue('example');
-    await page.locator('input[name="password"]').fill('example-password');
-    await expect(page.locator('input[name="password"]')).toHaveValue(
-      'example-password',
-    );
+    await expect(
+      page.getByRole('button', { name: 'Continue with GitHub' }),
+    ).toBeEnabled();
+    await expect(page.locator('input')).toHaveCount(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
