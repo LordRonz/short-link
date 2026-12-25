@@ -34,15 +34,17 @@ export default defineConfig({
     env: {
       CI: 'true',
       NEXT_TELEMETRY_DISABLED: '1',
-      COOKIE_PASS: 'playwright-only-cookie-password-at-least-32-chars',
+      GITHUB_CLIENT_ID: 'playwright-client',
+      GITHUB_CLIENT_SECRET: 'playwright-secret',
+      ADMIN_GITHUB_IDS: '123, 456',
       BETTER_AUTH_SECRET: 'playwright-only-auth-secret-at-least-32-chars',
       BETTER_AUTH_URL: baseURL,
-      DATABASE_URL: 'postgresql://test:test@127.0.0.1:5432/unused',
       NOTION_INTEGRATION_SECRET: 'playwright-only-notion-token',
       NEXT_PUBLIC_NOTION_LINK_DATABASE_ID: 'e2e-links-database',
       NEXT_PUBLIC_NOTION_TREE_DATABASE_ID: 'e2e-tree-database',
       NODE_OPTIONS: [
         process.env.NODE_OPTIONS,
+        `--require="${resolve('tests/e2e/mock-github.cjs')}"`,
         `--require="${resolve('tests/e2e/mock-notion.cjs')}"`,
       ]
         .filter(Boolean)

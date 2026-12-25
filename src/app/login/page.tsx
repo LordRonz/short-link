@@ -1,12 +1,10 @@
-import { getIronSession } from 'iron-session';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import Login from '@/components/pages/login';
+import { auth, isAdmin } from '@/lib/auth';
 import { generateSeoMetadata } from '@/lib/generate-seo-metadata';
-import { sessionOptions } from '@/lib/session';
-import { IronSessionData } from '@/types/iron-session';
 
 export const generateMetadata = (): Metadata => {
   return {
@@ -14,23 +12,30 @@ export const generateMetadata = (): Metadata => {
   };
 };
 
-async function getSession() {
-  const session = await getIronSession<IronSessionData>(
-    await cookies(),
-    sessionOptions,
-  );
-
-  return session;
-}
-
-const Page = async () => {
-  const session = await getSession();
-
-  if (session?.user) {
-    redirect('/new');
+const Page = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    slug?: string | string[];
+    error?: string | string[];
+  }>;
+}) => {
+  const { slug, error } = await searchParams;
+  const query =
+    typeof slug === 'string' && slug ? `?slug=${encodeURIComponent(slug)}` : '';
+  const callbackURL = `/new${query}`;
+  if (await isAdmin(await headers())) {
+    redirect(callbackURL);
   }
 
-  return <Login />;
+  return (
+    <Login
+      enabled={!!auth}
+      callbackURL={callbackURL}
+      errorCallbackURL={`/login${query}`}
+      failed={!!error}
+    />
+  );
 };
 
 export default Page;

@@ -1,12 +1,10 @@
-import { getIronSession } from 'iron-session';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import NewLinkPage from '@/components/pages/new';
+import { isAdmin } from '@/lib/auth';
 import { generateSeoMetadata } from '@/lib/generate-seo-metadata';
-import { sessionOptions } from '@/lib/session';
-import { IronSessionData } from '@/types/iron-session';
 
 export const generateMetadata = (): Metadata => {
   return {
@@ -14,27 +12,20 @@ export const generateMetadata = (): Metadata => {
   };
 };
 
-async function getSession() {
-  const session = await getIronSession<IronSessionData>(
-    await cookies(),
-    sessionOptions,
-  );
-
-  return session;
-}
-
 const Page = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ [key: string]: string }>;
+  searchParams: Promise<{ slug?: string | string[] }>;
 }) => {
-  const session = await getSession();
-
-  if (!session?.user || session.user?.admin !== true) {
-    redirect('/login');
+  const { slug } = await searchParams;
+  const paramSlug = typeof slug === 'string' ? slug : '';
+  if (!(await isAdmin(await headers()))) {
+    redirect(
+      paramSlug ? `/login?slug=${encodeURIComponent(paramSlug)}` : '/login',
+    );
   }
 
-  return <NewLinkPage paramSlug={(await searchParams).slug} />;
+  return <NewLinkPage paramSlug={paramSlug} />;
 };
 
 export default Page;

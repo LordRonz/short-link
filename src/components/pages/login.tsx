@@ -1,108 +1,87 @@
 'use client';
-import type { AxiosError } from 'axios';
-import axios from 'axios';
-import type { NextPage } from 'next';
+
 import Image from 'next/image';
-import React, { useState } from 'react';
-import toast, { Toaster } from 'react-hot-toast';
+import { useState } from 'react';
+import { FaGithub } from 'react-icons/fa';
 
 import Button from '@/components/buttons/Button';
 import ArrowLink from '@/components/links/ArrowLink';
-import type { LoginResponse } from '@/types/iron-session';
+import { authClient } from '@/lib/auth-client';
 import shouko from '~/images/nishimiya_shouko.jpg';
 
-const toastStyle = { background: '#333', color: '#eee' };
+type LoginProps = {
+  enabled: boolean;
+  callbackURL: string;
+  errorCallbackURL: string;
+  failed: boolean;
+};
 
-const Login: NextPage = () => {
-  const [name, setName] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
+export default function Login({
+  enabled,
+  callbackURL,
+  errorCallbackURL,
+  failed,
+}: LoginProps) {
+  const [pending, setPending] = useState(false);
+  const [showError, setShowError] = useState(failed);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    toast.promise(
-      axios.post<LoginResponse>('/api/login', {
-        name,
-        password,
-      }),
-      {
-        loading: 'Loading...',
-        success: () => {
-          return 'Logged in !, guten morgen sir!';
-        },
-        error: (err: Error | AxiosError<{ message: string }>) => {
-          if (axios.isAxiosError(err)) {
-            return err.response?.data.message ?? err.message;
-          }
-          return 'Login failed, who tf are you';
-        },
-      },
-    );
-  };
-
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    setName(e.target.value);
-  };
-
-  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    setPassword(e.target.value);
+  const signIn = async () => {
+    setPending(true);
+    setShowError(false);
+    try {
+      const { data } = await authClient.signIn.social({
+        provider: 'github',
+        callbackURL,
+        errorCallbackURL,
+      });
+      if (data?.redirect) return;
+    } catch {
+      // Keep the button available for retry after a network error.
+    }
+    setShowError(true);
+    setPending(false);
   };
 
   return (
-    <>
-      <section className='bg-black text-primary-50'>
-        <div className='layout flex flex-col justify-center items-center min-h-screen text-center gap-y-12'>
-          <div>
-            <h1 className='text-4xl text-primary-300 mb-4'>Login</h1>
-            <Image
-              src={shouko}
-              alt='Shouko Nishimiya'
-              width={100}
-              height={100}
-            />
-          </div>
-          <form onSubmit={handleSubmit}>
-            <label htmlFor='name'>Name</label>
-            <input
-              type='text'
-              name='name'
-              className='block p-2 border-2 rounded-lg border-primary-300 bg-gray-900 mb-4'
-              onChange={handleNameChange}
-            />
-            <label htmlFor='password'>Password</label>
-            <input
-              type='password'
-              name='password'
-              className='block p-2 border-2 rounded-lg border-primary-300 bg-gray-900 mb-4'
-              onChange={handlePasswordChange}
-            />
-            <div className='mt-2'>
-              <Button type='submit'>Submit</Button>
-            </div>
-          </form>
-
-          <p className='text-xl text-primary-200'>
-            <ArrowLink href='/' openNewTab={false} direction='left'>
-              Back To Home
-            </ArrowLink>
-          </p>
+    <section className='bg-black text-primary-50'>
+      <div className='layout flex flex-col justify-center items-center min-h-screen text-center gap-y-10'>
+        <div>
+          <h1 className='text-4xl text-primary-300 mb-4'>Login</h1>
+          <Image
+            src={shouko}
+            alt='Shouko Nishimiya'
+            width={100}
+            height={100}
+            className='mx-auto'
+          />
         </div>
-      </section>
-      <Toaster
-        toastOptions={{
-          style: toastStyle,
-          loading: {
-            iconTheme: {
-              primary: '#eb2754',
-              secondary: 'black',
-            },
-          },
-        }}
-      />
-    </>
+        <div className='space-y-4'>
+          <p>Only approved GitHub accounts can create links.</p>
+          <Button
+            variant='light'
+            className='gap-3'
+            onClick={signIn}
+            isLoading={pending}
+            disabled={!enabled}
+          >
+            <FaGithub aria-hidden size={20} />
+            Continue with GitHub
+          </Button>
+          {!enabled && (
+            <p>Login is unavailable until GitHub sign-in is configured.</p>
+          )}
+          {showError && (
+            <p role='alert'>
+              Sign-in failed. Try again with an approved GitHub account.
+            </p>
+          )}
+        </div>
+        <p className='text-xl text-primary-200'>
+          <ArrowLink href='/' openNewTab={false} direction='left'>
+            Back To Home
+          </ArrowLink>
+        </p>
+      </div>
+    </section>
   );
-};
-
-export default Login;
+}

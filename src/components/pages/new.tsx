@@ -8,6 +8,7 @@ import toast, { Toaster } from 'react-hot-toast';
 
 import Button from '@/components/buttons/Button';
 import ArrowLink from '@/components/links/ArrowLink';
+import { authClient } from '@/lib/auth-client';
 import shouko from '~/images/nishimiya_shouko.jpg';
 
 const toastStyle = { background: '#333', color: '#eee' };
@@ -15,6 +16,19 @@ const toastStyle = { background: '#333', color: '#eee' };
 export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
   const [slug, setSlug] = useState<string>(paramSlug);
   const [link, setLink] = useState<string>('');
+  const [signingOut, setSigningOut] = useState(false);
+
+  const signOut = async () => {
+    setSigningOut(true);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) throw error;
+      window.location.replace('/login');
+    } catch {
+      toast.error('Could not sign out. Please try again.');
+      setSigningOut(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -31,6 +45,12 @@ export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
         },
         error: (err: Error | AxiosError<{ message: string }>) => {
           if (axios.isAxiosError(err)) {
+            if (err.response?.status === 401) {
+              window.location.replace(
+                `/login?slug=${encodeURIComponent(slug)}`,
+              );
+              return 'Your session expired. Please sign in again.';
+            }
             return err.response?.data.message ?? err.message;
           }
           return 'Failed to create new link!';
@@ -66,6 +86,7 @@ export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
             <label htmlFor='slug'>Slug</label>
             <input
               type='text'
+              id='slug'
               name='slug'
               className='block p-2 border-2 rounded-lg border-primary-300 bg-gray-900 mb-4'
               onChange={handleSlugChange}
@@ -74,6 +95,7 @@ export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
             <label htmlFor='link'>Link</label>
             <input
               type='text'
+              id='link'
               name='link'
               className='block p-2 border-2 rounded-lg border-primary-300 bg-gray-900 mb-4'
               onChange={handleLinkChange}
@@ -83,11 +105,14 @@ export const NewLinkPage = ({ paramSlug = '' }: { paramSlug?: string }) => {
             </div>
           </form>
 
-          <p className='text-xl text-primary-200'>
+          <div className='flex items-center gap-6 text-primary-200'>
             <ArrowLink href='/' openNewTab={false} direction='left'>
               Back To Home
             </ArrowLink>
-          </p>
+            <Button variant='outline' isLoading={signingOut} onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
         </div>
       </section>
       <Toaster
