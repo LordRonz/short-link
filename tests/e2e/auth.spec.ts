@@ -47,6 +47,28 @@ test('an unlisted GitHub ID cannot sign in or create a link', async ({
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('the new link image stays centered on desktop and mobile', async ({
+  page,
+}) => {
+  await page.goto('/new');
+  await signIn(page, 'admin');
+  await expect(page).toHaveURL(/\/new$/);
+  const image = page.getByRole('img', { name: 'Shouko Nishimiya' });
+  await expect(image).toBeVisible();
+
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const center = await image.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return (left + right) / 2;
+    });
+    expect(center).toBeCloseTo(width / 2, 0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
+
 test('admin can sign in, create a link and sign out', async ({ page }) => {
   await page.goto('/new?slug=example');
   await expect(page).toHaveURL(/\/login\?slug=example$/);
