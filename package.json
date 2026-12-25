@@ -24,7 +24,7 @@
     "@notionhq/client": "^5.35.2",
     "@tanstack/react-query": "^5.108.9",
     "@types/react-copy-to-clipboard": "^5.0.7",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "better-auth": "^1.7.32",
     "cn": "^0.5.2",
     "cross-env": "^10.1.0",
